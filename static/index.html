@@ -1,0 +1,18 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AccessPilot — Joiner Mover Leaver Automation</title><link rel="stylesheet" href="/styles.css"><link rel="manifest" href="/manifest.webmanifest"></head>
+<body><header><a class="logo" href="/">✈ AccessPilot</a><nav><a href="#new">New request</a><a href="#queue">Queue</a><a href="#audit">Audit</a></nav><span id="who"></span></header>
+<main>
+<section class="hero"><div><p class="tag">Identity lifecycle automation</p><h1>Right access. First day. Removed on last day.</h1><p>AI recommends least-privilege Active Directory and Microsoft 365 access for joiners, movers and leavers — with risk scoring, approvals and a full audit trail.</p><div class="stats" id="stats"></div></div><div class="orbit">J → M → L<span>Joiner · Mover · Leaver</span></div></section>
+<section id="auth" class="card"></section>
+<section id="new" class="card"><h2>New lifecycle request</h2><div class="grid">
+<label>Employee name<input id="employee" placeholder="e.g. Aisha Khan"></label>
+<label>Type<select id="kind"><option value="joiner">Joiner</option><option value="mover">Mover</option><option value="leaver">Leaver</option></select></label>
+<label>Department<select id="dept"><option>IT</option><option>NHS</option><option>Finance</option><option>HR</option><option>Sales</option><option>Operations</option></select></label>
+<label>Job role<input id="role" placeholder="e.g. IT Support Engineer"></label>
+<label>Start / leaving date<input id="start" type="date"></label>
+<label>Extra access requested<input id="access" placeholder="Optional"></label></div>
+<button onclick="preview()">AI recommend access</button> <button class="primary" onclick="createReq()">Submit request</button><div id="rec"></div></section>
+<section id="queue" class="card"><h2>Access queue <button onclick="loadAll()">Refresh</button></h2><div id="requests"></div></section>
+<section class="card"><h2>Notifications</h2><div id="notes"></div></section>
+<section id="audit" class="card"><h2>Audit trail</h2><div id="auditList"></div></section>
+</main><footer>© 2026 Faris Ali Javed. All rights reserved. AccessPilot is an original project; demo data is labelled.<br>Demo manager: demo@accesspilot.app / DemoUser2026! · Demo IT admin: admin@accesspilot.app / DemoAdmin2026!</footer>
+<script src="/app.js"></script></body></html>
