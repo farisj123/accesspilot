@@ -25,3 +25,21 @@ def test_flow():
  assert req(f'/api/requests/{rid}/approve',{},admin)[0]==200
  assert req(f'/api/requests/{rid}/complete',{},admin)[0]==200
  assert req('/api/stats')[1]['completed']==1
+
+def test_live_fixes():
+ # signed-out audit privacy, pending/open stat, queue order, terminal-state guard
+ assert req('/api/audit')[0]==401
+ s,d,c=req('/api/signin',{'email':'demo@accesspilot.app','password':'DemoUser2026!'});cookie=c.split(';')[0]
+ assert req('/api/audit',cookie=cookie)[0]==403
+ s,d,_=req('/api/requests',{'employee':'Pending Person','kind':'joiner','dept':'Finance','role':'Payroll Admin','access':'global admin'},cookie);assert s==201;pending_id=d['id']
+ stats=req('/api/stats')[1];assert stats['pending']>=1 and stats['completed']==1
+ s,d,c=req('/api/signin',{'email':'admin@accesspilot.app','password':'DemoAdmin2026!'});admin=c.split(';')[0]
+ rows=req('/api/requests',cookie=admin)[1]['requests'];assert rows[0]['id']==pending_id and rows[0]['status']=='Pending approval'
+ assert req('/api/audit',cookie=admin)[0]==200
+ completed=[r for r in rows if r['status']=='Completed'][0]
+ for action in ('approve','complete','reject'):
+  assert req(f"/api/requests/{completed['id']}/{action}",{},admin)[0]==409
+ assert req(f'/api/requests/{pending_id}/complete',{},admin)[0]==409
+ js=open(os.path.join(os.path.dirname(__file__),'..','static','app.js')).read();css=open(os.path.join(os.path.dirname(__file__),'..','static','styles.css')).read()
+ assert 'Enter the code and new password above' in js and "r.status=='Pending approval'" in js
+ assert 'nav{display:none}' not in css and 'nav{order:3;width:100%}' in css

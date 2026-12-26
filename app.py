@@ -58,16 +58,19 @@ class H(BaseHTTPRequestHandler):
    u=self.user();return self.sendj({"user":{k:u[k] for k in ("id","name","email","role")} if u else None})
   if p=="/api/stats":
    c=db();q=lambda s:c.execute(s).fetchone()[0]
-   return self.sendj({"requests":q("SELECT COUNT(*) FROM requests"),"pending":q("SELECT COUNT(*) FROM requests WHERE status='Pending approval'"),"completed":q("SELECT COUNT(*) FROM requests WHERE status='Completed'"),"high_risk":q("SELECT COUNT(*) FROM requests WHERE risk>=65 AND status!='Completed'"),"users":q("SELECT COUNT(*) FROM users")})
+   return self.sendj({"requests":q("SELECT COUNT(*) FROM requests"),"pending":q("SELECT COUNT(*) FROM requests WHERE status NOT IN ('Completed','Rejected')"),"completed":q("SELECT COUNT(*) FROM requests WHERE status='Completed'"),"high_risk":q("SELECT COUNT(*) FROM requests WHERE risk>=65 AND status!='Completed'"),"users":q("SELECT COUNT(*) FROM users")})
   if p=="/api/requests":
    u=self.user()
    if not u:return self.sendj({"error":"Please sign in."},401)
-   c=db();rows=c.execute("SELECT * FROM requests ORDER BY risk DESC,id DESC").fetchall() if u["role"] in("agent","admin") else c.execute("SELECT * FROM requests WHERE owner=? ORDER BY id DESC",(u["id"],)).fetchall()
+   c=db();order="CASE status WHEN 'Pending approval' THEN 0 WHEN 'Approved — provisioning' THEN 1 WHEN 'Completed' THEN 2 ELSE 3 END,risk DESC,id DESC";rows=c.execute(f"SELECT * FROM requests ORDER BY {order}").fetchall() if u["role"] in("agent","admin") else c.execute(f"SELECT * FROM requests WHERE owner=? ORDER BY {order}",(u["id"],)).fetchall()
    out=[]
    for r in rows:
     d=dict(r);[d.update({k:json.loads(d[k])}) for k in("access","reasons","approvals","tasks")];out.append(d)
    return self.sendj({"requests":out})
   if p=="/api/audit":
+   u=self.user()
+   if not u:return self.sendj({"error":"Please sign in to view the audit trail."},401)
+   if u["role"] not in("agent","admin"):return self.sendj({"error":"Audit trail is available to IT admin/agent users only."},403)
    c=db();return self.sendj({"audit":[dict(r) for r in c.execute("SELECT * FROM audit ORDER BY id DESC LIMIT 30")]})
   if p=="/api/notes":
    u=self.user()
@@ -123,6 +126,8 @@ class H(BaseHTTPRequestHandler):
    if u["role"] not in("agent","admin"):return self.sendj({"error":"Only IT admin/agent can approve or complete access requests."},403)
    rid,act=int(m.group(1)),m.group(2);r=c.execute("SELECT * FROM requests WHERE id=?",(rid,)).fetchone()
    if not r:return self.sendj({"error":"Not found"},404)
+   allowed={"approve":{"Pending approval"},"complete":{"Approved — provisioning"},"reject":{"Pending approval","Approved — provisioning"}}[act]
+   if r["status"] not in allowed:return self.sendj({"error":f"Cannot {act} a request that is {r['status']}."},409)
    status={"approve":"Approved — provisioning","complete":"Completed","reject":"Rejected"}[act]
    c.execute("UPDATE requests SET status=? WHERE id=?",(status,rid));audit(c,u["email"],act,f"#{rid} {r['employee']}");notify(c,r["owner"],f"Request #{rid} {status}",r["employee"]);c.commit()
    owner=c.execute("SELECT email FROM users WHERE id=?",(r["owner"],)).fetchone()
