@@ -1,5 +1,7 @@
 # AccessPilot — Joiner, Mover, Leaver Automation
 
+<p><img src="static/logo.svg" alt="AccessPilot logo" width="96" height="96"></p>
+
 © 2026 Faris Ali Javed. All rights reserved.
 
 AccessPilot helps companies give the right IT access on day one and remove it on the last day.
